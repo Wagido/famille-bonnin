@@ -1129,8 +1129,8 @@ for(const [pid,r] of pers){if(!on(r))continue;for(const e of P[pid].ev){if(!e.da
 if(r!=='soi'&&!['naissance','baptême','décès','sépulture','mariage'].includes(e.type))continue;
 const cle=e.type+e.date+[pid,e.avec].sort().join();if(vus.has(cle))continue;vus.add(cle);
 lignes.push({k:triDate(e.date),an:anDe(e.date),e,pid,r})}}
-const a0=anDe(nais),a1=dec?anDe(dec):(p.vivant?null:Math.max(...lignes.map(l=>l.an||0)));
-if(on('hist')&&a0)for(const [y,t] of HIST){if(y>=a0&&(!a1||y<=a1))lignes.push({k:y+'0000',an:y,hist:t})}
+const ans=lignes.map(l=>l.an).filter(Boolean);const a0=anDe(nais)??(ans.length?Math.min(...ans):null);const a1=dec?anDe(dec):(p.vivant?new Date().getFullYear():(ans.length?Math.max(...ans):null));
+if(on('hist')&&a0)for(const [y,t] of HIST){if(y>=a0&&y<=(a1??a0))lignes.push({k:y+'0000',an:y,hist:t})}
 {const best=new Map();const autres=[];const RF={'prouvé':0,'déduit':1,'hypothèse':2};
 for(const l of lignes){if(l.hist||l.e.type==='mariage'){autres.push(l);continue}const c=l.pid+'|'+l.e.type+'|'+l.an;const o=best.get(c);
 const sc=x=>(RF[x.e.fiab]??3)*10-(x.e.date||'').length;if(!o||sc(l)<sc(o))best.set(c,l)}
