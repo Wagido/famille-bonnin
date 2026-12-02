@@ -192,6 +192,26 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 .h-actes p{font-family:"EB Garamond",Georgia,serif;font-size:17px}
 .h-sug{border-left:3px solid var(--de);padding-left:10px}
 @media(max-width:600px){.h-frise::before,.h-item::before{display:none}.h-item{grid-template-columns:minmax(0,1fr);gap:4px}.h-date{text-align:left;padding-top:0}}
+.tl-tete{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.tl-tete .av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#7F9CC9;flex:none}
+.tl-tete .av.f{background:#C98BA4}
+.tl-tete b{font-size:18px;display:block}.tl-tete small{color:var(--soft)}
+.tl-filtres{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;padding:10px 14px;background:var(--side);border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+.tl-filtres label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.tl-filtres span{color:var(--soft);font-weight:600}
+.tl{list-style:none;margin:0;padding:0;position:relative;max-width:1000px}
+.tl::before{content:"";position:absolute;left:83px;top:4px;bottom:4px;border-left:2px solid var(--line)}
+.tl li{display:grid;grid-template-columns:64px 40px minmax(0,1fr) auto;align-items:start;gap:0 12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.tl .an{font-weight:700;text-align:right;color:var(--ink);padding-top:2px;font-variant-numeric:tabular-nums}
+.tl .pt{width:18px;height:18px;border-radius:50%;margin:3px auto 0;border:3px solid var(--bg);position:relative;z-index:1}
+.tl .tx{font-size:15px;line-height:1.45}.tl .tx small{display:block;color:var(--soft);font-size:13px}
+.tl .tx button{font:inherit;font-weight:600;border:0;background:none;color:var(--blue);padding:0;cursor:pointer}
+.tl .tx button:hover{text-decoration:underline}
+.tl .rl{color:var(--soft)}
+.tl .ag{font-size:13px;color:var(--soft);white-space:nowrap;padding-top:3px}
+.tl li.soi .tx{font-weight:500}.tl li.soi .pt{box-shadow:0 0 0 2px var(--blue)}
+.tl li.hist .tx{color:var(--soft);font-style:italic}.tl li.hist .pt{background:var(--line)!important;width:12px;height:12px;margin-top:6px}
+@media(max-width:600px){.tl::before{left:55px}.tl li{grid-template-columns:44px 24px minmax(0,1fr)}.tl .ag{grid-column:3}}
 @media(max-width:900px){.explo{grid-template-columns:minmax(0,1fr)}.scene{min-height:520px}.fiche{max-height:none}}
 @media(max-width:600px){.gen,.lien{grid-template-columns:44px minmax(0,1fr);gap:10px}.num b{font-size:24px}.couple .nom{font-size:21px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:600;flex:none}}
 </style>
@@ -207,6 +227,7 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 <a href="#tableau">Tableau de bord</a>
 <a href="#graphiques">Graphiques</a>
 <a href="#relations">Relations</a>
+<a href="#chronologie">Chronologie</a>
 <a href="#carte">Carte</a>
 <a href="#histoire">Histoire</a>
 <a href="#personnes">Personnes <span>125</span></a>
@@ -257,6 +278,22 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 <h2>Relations de la personne active</h2>
 <p style="color:var(--soft)">Comme dans Gramps : la personne active, ses parents, ses conjoints et ses enfants. Cliquez sur un nom pour en faire la personne active.</p>
 <div class="relat"><div class="fiche" id="rel"></div><div class="fiche" id="rel-asc" style="padding:0;overflow:auto"></div></div>
+</div></section>
+
+<section class="band" id="chronologie" data-vue="chronologie"><div class="wrap">
+<h2>Chronologie</h2>
+<div class="tl-tete" id="tl-tete"></div>
+<div class="tl-filtres" id="tl-filtres">
+<span>Afficher :</span>
+<label><input type="checkbox" data-r="parent" checked> parents</label>
+<label><input type="checkbox" data-r="fratrie" checked> frères et sœurs</label>
+<label><input type="checkbox" data-r="conjoint" checked> conjoints</label>
+<label><input type="checkbox" data-r="enfant" checked> enfants</label>
+<label><input type="checkbox" data-r="gp" checked> grands-parents</label>
+<label><input type="checkbox" data-r="pe" checked> petits-enfants</label>
+<label><input type="checkbox" data-r="hist" checked> repères historiques</label>
+</div>
+<ol class="tl" id="tl"></ol>
 </div></section>
 
 <section class="band" id="carte" data-vue="carte" style="padding-top:20px"><div class="wrap">
@@ -1056,7 +1093,7 @@ return h+'</div>'}
 const vAsc=document.getElementById('v-asc'),relAsc=document.getElementById('rel-asc');
 function dessinerAsc(){if(selection){vAsc.innerHTML=pedigree(selection);relAsc.innerHTML=pedigree(selection)}}
 vAsc.addEventListener('click',clicFiche);relAsc.addEventListener('click',clicFiche);
-function activer(id){montrer(id);centrer(id);dessinerAsc();if(!document.getElementById("v-fan").hidden)dessinerFan()}
+function activer(id){montrer(id);centrer(id);dessinerAsc();if(!document.getElementById("chronologie").hidden)dessinerChrono();if(!document.getElementById("v-fan").hidden)dessinerFan()}
 
 /* ---------- onglets ---------- */
 const VUES=['asc','fan','arbre'];
@@ -1065,6 +1102,47 @@ if(v==='fan')dessinerFan();if(v==='asc')dessinerAsc()}
 document.getElementById('o-asc').onclick=()=>onglet('asc');
 document.getElementById('o-arbre').onclick=()=>{onglet('arbre');if(selection)centrer(selection,true)};
 document.getElementById('o-fan').onclick=()=>onglet('fan');
+
+/* ---------- chronologie (façon Gramps) ---------- */
+const HIST=[[1539,"Ordonnance de Villers-Cotterêts : les curés doivent tenir les registres de baptêmes"],[1598,"Édit de Nantes : liberté de culte pour les protestants"],[1643,"Début du règne de Louis XIV"],[1667,"Ordonnance de Saint-Germain-en-Laye : registres paroissiaux tenus en double"],[1681,"Premières dragonnades en Poitou"],[1685,"Révocation de l'édit de Nantes"],[1693,"Grande famine (1693-1694)"],[1709,"Le « grand hiver »"],[1715,"Mort de Louis XIV"],[1789,"Début de la Révolution française"],[1792,"Première République ; l'état civil passe aux mairies"],[1793,"Levée en masse ; calendrier républicain (jusqu'en 1805)"],[1804,"Napoléon empereur ; Code civil"],[1806,"Bataille d'Iéna"],[1815,"Waterloo ; retour des Bourbons"],[1830,"Révolution de Juillet"],[1848,"Révolution de 1848 ; Seconde République, suffrage universel masculin"],[1851,"Le chemin de fer Paris-Bordeaux atteint Poitiers"],[1870,"Guerre franco-prussienne"],[1871,"Traité de Francfort : la Moselle est annexée"],[1889,"Service militaire de trois ans pour tous"],[1914,"Début de la Première Guerre mondiale ; chute de Longwy (26 août)"],[1918,"Armistice du 11 novembre"],[1939,"Début de la Seconde Guerre mondiale"],[1944,"Libération de la France"],[1945,"Fin de la Seconde Guerre mondiale"],[1962,"Fin de la guerre d'Algérie"]];
+const ICO={'naissance':'#4C8F5C','baptême':'#4C8F5C','mariage':'#C27B2E','décès':'#5A6275','sépulture':'#5A6275','recensement':'#2F5DA8','service militaire':'#8E5BB5'};
+const triDate=d=>{const m=String(d||'').match(/(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);return m?m[1]+(m[2]||'00')+(m[3]||'00'):''};
+const anDe=d=>{const m=String(d||'').match(/\d{4}/);return m?+m[0]:null};
+function naissanceDe(id){const p=P[id];if(!p)return null;const e=p.ev.find(e=>e.type==='naissance'&&!e.avec)||p.ev.find(e=>e.type==='baptême'&&!e.avec);return e?e.date:null}
+function decesDe(id){const p=P[id];if(!p)return null;const e=p.ev.find(e=>(e.type==='décès'||e.type==='sépulture')&&!e.avec);return e?e.date:null}
+function ageA(nais,d){if(!nais||!d)return'';const a=triDate(nais),b=triDate(d);if(!a||!b)return'';let y=+b.slice(0,4)-+a.slice(0,4);
+if(a.slice(4)!=='0000'&&b.slice(4)!=='0000'&&b.slice(4)<a.slice(4))y--;if(y<0)return'';const approx=/vers/.test(nais)||a.slice(4)==='0000'||b.slice(4)==='0000';return y===0?'':(approx?'vers ':'')+y+' an'+(y>1?'s':'')}
+const LIBR={soi:'',parent:'parent',fratrie:'frère ou sœur',conjoint:'conjoint',enfant:'enfant',gp:'grand-parent',pe:'petit-enfant'};
+function relLib(id,r){const sx=P[id]?.sexe;const t={parent:sx==='F'?'mère':'père',fratrie:sx==='F'?'sœur':'frère',conjoint:sx==='F'?'épouse':'époux',enfant:sx==='F'?'fille':'fils',gp:sx==='F'?'grand-mère':'grand-père',pe:sx==='F'?'petite-fille':'petit-fils'};return t[r]||''}
+function dessinerChrono(){const id=selection;if(!id||!P[id])return;const p=P[id];
+const on=r=>r==='soi'||document.querySelector(`#tl-filtres input[data-r="${r}"]`)?.checked;
+const nais=naissanceDe(id),dec=decesDe(id);
+document.getElementById('tl-tete').innerHTML=`<span class="av ${p.sexe==='F'?'f':''}">${esc((p.prenoms[0]||'')+(p.nom[0]||''))}</span><span><b>${esc(nomC(id))}</b><small>${esc(id)} · ${esc(resume(id)||'')}</small></span>`;
+const pers=new Map();const ajout=(x,r)=>{if(x&&P[x]&&!pers.has(x))pers.set(x,r)};
+ajout(id,'soi');const par=parents(id);[par.pere,par.mere].forEach(x=>ajout(x,'parent'));
+conjoints(id).forEach(x=>ajout(x,'conjoint'));enfants(id).forEach(x=>ajout(x,'enfant'));
+if(par.pere||par.mere){const fr=new Set();[par.pere,par.mere].filter(Boolean).forEach(x=>enfants(x).forEach(c=>fr.add(c)));membres(id).forEach(m=>fr.delete(m));fr.forEach(x=>ajout(x,'fratrie'))}
+[par.pere,par.mere].filter(Boolean).forEach(x=>{const g=parents(x);[g.pere,g.mere].forEach(y=>ajout(y,'gp'))});
+enfants(id).forEach(x=>enfants(x).forEach(y=>ajout(y,'pe')));
+const lignes=[];const vus=new Set();
+for(const [pid,r] of pers){if(!on(r))continue;for(const e of P[pid].ev){if(!e.date)continue;
+if(r!=='soi'&&!['naissance','baptême','décès','sépulture','mariage'].includes(e.type))continue;
+const cle=e.type+e.date+[pid,e.avec].sort().join();if(vus.has(cle))continue;vus.add(cle);
+lignes.push({k:triDate(e.date),an:anDe(e.date),e,pid,r})}}
+const a0=anDe(nais),a1=dec?anDe(dec):(p.vivant?null:Math.max(...lignes.map(l=>l.an||0)));
+if(on('hist')&&a0)for(const [y,t] of HIST){if(y>=a0&&(!a1||y<=a1))lignes.push({k:y+'0000',an:y,hist:t})}
+{const best=new Map();const autres=[];const RF={'prouvé':0,'déduit':1,'hypothèse':2};
+for(const l of lignes){if(l.hist||l.e.type==='mariage'){autres.push(l);continue}const c=l.pid+'|'+l.e.type+'|'+l.an;const o=best.get(c);
+const sc=x=>(RF[x.e.fiab]??3)*10-(x.e.date||'').length;if(!o||sc(l)<sc(o))best.set(c,l)}
+lignes.length=0;lignes.push(...autres,...best.values())}
+lignes.sort((a,b)=>a.k.localeCompare(b.k));
+document.getElementById('tl').innerHTML=lignes.map(l=>{if(l.hist)return`<li class="hist"><span class="an">${l.an}</span><span class="pt"></span><span class="tx">${esc(l.hist)}</span><span class="ag">${esc(ageA(nais,l.an+''))}</span></li>`;
+const e=l.e;const qui=`<button data-go="${esc(l.pid)}">${esc(nomC(l.pid))}</button>`;const rl=l.r==='soi'?'':` <span class="rl">(${relLib(l.pid,l.r)})</span>`;
+const avec=e.avec&&P[e.avec]?` avec <button data-go="${esc(e.avec)}">${esc(nomC(e.avec))}</button>`:'';
+const typ=e.type.charAt(0).toUpperCase()+e.type.slice(1);
+return`<li class="${l.r==='soi'?'soi':''}"><span class="an">${esc(String(l.an||''))}</span><span class="pt" style="background:${ICO[e.type]||'#8A8F99'}"></span><span class="tx">${esc(typ)} de ${qui}${rl}${avec}<small>${esc(e.date)}${e.lieu?' · '+esc(e.lieu):''} · <span class="f-${esc(e.fiab)}">${esc(e.fiab)}</span></small></span><span class="ag">${esc(ageA(nais,e.date))}</span></li>`}).join('')||'<li><span></span><span></span><span class="tx" style="color:var(--soft)">Aucun événement daté pour cette personne et ses proches.</span></li>'}
+document.getElementById('tl-filtres').addEventListener('change',dessinerChrono);
+document.getElementById('tl').addEventListener('click',clicFiche);
 
 /* ---------- carte ---------- */
 const detL=document.getElementById('lieu-detail'),zonesEl=document.getElementById('zones');
@@ -1098,12 +1176,12 @@ detL.innerHTML=`<h3>Les lieux</h3><p style="font-size:14px;color:var(--soft)">Cl
 detL.addEventListener('click',ev=>{const b=ev.target.closest('button[data-lieu]');if(b)montrerLieu(b.dataset.lieu)});
 
 /* ---------- vues (menu latéral) ---------- */
-const SECTIONS=[...document.querySelectorAll('[data-vue]')];const NOMS=['tableau','graphiques','relations','carte','histoire','personnes','evenements','sources'];
+const SECTIONS=[...document.querySelectorAll('[data-vue]')];const NOMS=['tableau','graphiques','relations','chronologie','carte','histoire','personnes','evenements','sources'];
 let vueCourante='';
 function aller(v){if(!NOMS.includes(v))v='graphiques';if(v===vueCourante)return;vueCourante=v;
 SECTIONS.forEach(x=>x.hidden=x.dataset.vue!==v);
 document.querySelectorAll('.cote a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-if(a11y)a11y.textContent='';if(v==='graphiques'){dessinerAsc();requestAnimationFrame(()=>{if(!document.getElementById('v-arbre').hidden&&selection)centrer(selection,true)})}if(v==='relations')dessinerAsc();if(v==='carte')requestAnimationFrame(dessinerCarte);window.scrollTo(0,0)}
+if(a11y)a11y.textContent='';if(v==='graphiques'){dessinerAsc();requestAnimationFrame(()=>{if(!document.getElementById('v-arbre').hidden&&selection)centrer(selection,true)})}if(v==='relations')dessinerAsc();if(v==='carte')requestAnimationFrame(dessinerCarte);if(v==='chronologie')dessinerChrono();window.scrollTo(0,0)}
 const a11y=null;
 document.querySelectorAll('.cote a').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();const v=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+v);aller(v)}));
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(NOMS.includes(v))aller(v)});
