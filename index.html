@@ -87,6 +87,8 @@ footer{color:var(--soft);font-size:14px}
 .ftx{font-family:Inter,sans-serif;fill:#1F2430;pointer-events:none}
 .outils{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px}
 .outils button{width:44px;height:44px;font-size:22px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
+.arbre-titre{position:absolute;top:10px;left:12px;right:70px;z-index:2;background:color-mix(in srgb,var(--card) 92%,transparent);padding:6px 10px;border-radius:6px;font-size:13px;color:var(--soft);display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.arbre-titre b{font-size:15px;color:var(--ink)}
 .aide{position:absolute;left:12px;right:12px;bottom:6px;margin:0;font-size:13px;color:var(--soft)}
 .noeud{cursor:pointer}
 .noeud rect.fond{fill:var(--card);stroke:var(--line);stroke-width:1.2}
@@ -199,6 +201,18 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 .tl-filtres{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;padding:10px 14px;background:var(--side);border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
 .tl-filtres label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .tl-filtres span{color:var(--soft);font-weight:600}
+.htl-outils{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.htl-outils button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;min-width:40px;min-height:36px;padding:0 12px;cursor:pointer}
+.htl-outils span{font-size:13px;color:var(--soft);margin-left:6px}
+.htl-boite{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:grab}
+.htl{position:relative}
+.htl .lab{position:absolute;font-size:12.5px;line-height:1.25;white-space:nowrap;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--soft) 45%,transparent)}
+.htl .lab button{font:600 12.5px Inter,sans-serif;border:0;background:none;color:var(--ink);padding:0;cursor:pointer;text-align:left}
+.htl .lab button:hover{color:var(--blue);text-decoration:underline}
+.htl .lab small{display:block;color:var(--soft);font-size:12px}
+.htl .lab.hist{color:var(--soft);font-style:italic;border-left-style:dashed}
+.htl .lab.soi button{color:var(--blue)}
+.htl-liste{margin-top:14px}.htl-liste summary{cursor:pointer;font-weight:600;color:var(--blue);padding:6px 0}
 .tl{list-style:none;margin:0;padding:0;position:relative;max-width:1000px}
 .tl::before{content:"";position:absolute;left:83px;top:4px;bottom:4px;border-left:2px solid var(--line)}
 .tl li{display:grid;grid-template-columns:64px 40px minmax(0,1fr) auto;align-items:start;gap:0 12px;padding:9px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
@@ -253,12 +267,14 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 <div class="onglets" role="tablist">
 <button role="tab" id="o-asc" aria-selected="true">Ascendance</button>
 <button role="tab" id="o-fan" aria-selected="false">Éventail</button>
-<button role="tab" id="o-arbre" aria-selected="false">Descendance de Thomas</button>
+<button role="tab" id="o-arbre" aria-selected="false">Descendance</button>
+<button role="tab" id="o-complet" aria-selected="false">Arbre complet</button>
 </div>
 <div class="explo">
 <div class="scene">
 <div id="v-asc" class="vue"></div>
 <div id="v-arbre" class="vue" hidden>
+<div class="arbre-titre" id="arbre-titre"></div>
 <svg id="svg-arbre" aria-label="Arbre généalogique interactif"><g id="cam"></g></svg>
 <div class="outils"><button id="z-plus" aria-label="Zoomer">+</button><button id="z-moins" aria-label="Dézoomer">−</button><button id="z-tout" aria-label="Tout voir">⤢</button></div>
 <p class="aide">Glissez pour vous déplacer, molette ou pincement pour zoomer. Cliquez sur une personne, puis utilisez les flèches : ↑ parents, ↓ enfants, ← → frères et sœurs.</p>
@@ -284,7 +300,10 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 <h2>Chronologie</h2>
 <div class="tl-tete" id="tl-tete"></div>
 <div class="tl-filtres" id="tl-filtres">
-<span>Afficher :</span>
+<span>Portée :</span>
+<label><input type="radio" name="tl-portee" value="proches" checked> personne active et proches</label>
+<label><input type="radio" name="tl-portee" value="tous"> toute la famille</label>
+<span style="margin-left:8px">Afficher :</span>
 <label><input type="checkbox" data-r="parent" checked> parents</label>
 <label><input type="checkbox" data-r="fratrie" checked> frères et sœurs</label>
 <label><input type="checkbox" data-r="conjoint" checked> conjoints</label>
@@ -293,7 +312,9 @@ footer.band{padding-block:14px 22px!important;border-top:1px solid var(--line);f
 <label><input type="checkbox" data-r="pe" checked> petits-enfants</label>
 <label><input type="checkbox" data-r="hist" checked> repères historiques</label>
 </div>
-<ol class="tl" id="tl"></ol>
+<div class="htl-outils"><button type="button" id="htl-moins" aria-label="Dézoomer">−</button><button type="button" id="htl-plus" aria-label="Zoomer">+</button><button type="button" id="htl-ajuster">Tout voir</button><span id="htl-info"></span></div>
+<div class="htl-boite" id="htl-boite"><div class="htl" id="htl"></div></div>
+<details class="htl-liste"><summary>Liste détaillée</summary><ol class="tl" id="tl"></ol></details>
 </div></section>
 
 <section class="band" id="carte" data-vue="carte" style="padding-top:20px"><div class="wrap">
@@ -977,36 +998,43 @@ fiche.innerHTML=h;relEl.innerHTML=h;document.getElementById("actif-nom").textCon
 document.querySelectorAll('.noeud').forEach(n=>n.classList.toggle('sel',membres(id).includes(n.dataset.id)))}
 function clicFiche(ev){const b=ev.target.closest('button');if(!b)return;
 if(b.dataset.go){activer(b.dataset.go)}
-if(b.dataset.arbre){aller('graphiques');onglet('arbre');centrer(b.dataset.arbre,true)}
+if(b.dataset.arbre){if(selection!==b.dataset.arbre)montrer(b.dataset.arbre);aller('graphiques');onglet('arbre')}
 if(b.dataset.fan){activer(b.dataset.fan);aller('graphiques');onglet('fan')}}
 fiche.addEventListener('click',clicFiche);relEl.addEventListener('click',clicFiche);
 
 /* ---------- arbre à explorer ---------- */
 const svgA=document.getElementById('svg-arbre'),cam=document.getElementById('cam');
-const LW=250,GX=26,GY=150;const pos={},nodes=[];let feuille=0;
-const vus=new Set();
+const LW=290,GX=26,GY=150;const pos={},nodes=[];let feuille=0,racine=null,modeArbre='desc',racineArbre=null;
+let vus=new Set();
 function construire(id,prof,parent){const g=membres(id);g.forEach(m=>vus.add(m));
 const n={id,g,prof,parent,cj:conjoints(id),enf:[]};nodes.push(n);
 const enf=enfants(id).filter(c=>!vus.has(c));enf.forEach(c=>vus.add(c));
 n.enf=enf.map(c=>construire(c,prof+1,n));
 if(!n.enf.length){n.x=feuille*(LW+GX);feuille++}else n.x=(n.enf[0].x+n.enf[n.enf.length-1].x)/2;
 n.y=prof*GY;n.h=56+18*n.cj.length+(g.length>1?18:0);g.forEach(m=>pos[m]=n);return n}
-const racine=construire(D.racineArbre,0,null);
 function svgEl(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
 function lienFiab(c){const p=P[c.id];return p.fiab==='prouvé'?'prouvé':p.fiab}
+const tr=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+function construireArbre(rootId){cam.innerHTML='';nodes.length=0;for(const k in pos)delete pos[k];feuille=0;vus=new Set();racineArbre=rootId;
+racine=construire(rootId,0,null);
 for(const n of nodes)for(const c of n.enf){const y1=n.y+n.h,y2=c.y,ym=(y1+y2)/2+10;
 cam.appendChild(svgEl('path',{d:`M${n.x+LW/2},${y1}V${ym}H${c.x+LW/2}V${y2}`,class:'arete s-'+lienFiab(c)}))}
-for(const n of nodes){const p=P[n.id];const g=svgEl('g',{class:'noeud',transform:`translate(${n.x},${n.y})`,'data-id':n.id,tabindex:0});
+for(const n of nodes){const p=P[n.id];const g=svgEl('g',{class:'noeud'+(membres(selection||'').includes(n.id)?' sel':''),transform:`translate(${n.x},${n.y})`,'data-id':n.id,tabindex:0});
 g.appendChild(svgEl('rect',{class:'fond',width:LW,height:n.h,rx:7}));
 g.appendChild(svgEl('rect',{width:6,height:n.h,rx:3,class:'c-'+lienFiab(n)}));
-g.appendChild(svgEl('text',{class:'n',x:16,y:22},`${p.prenoms} ${p.nom}`.slice(0,32)));
+g.appendChild(svgEl('text',{class:'n',x:16,y:22},tr(`${p.prenoms} ${p.nom}`,34)));
 g.appendChild(svgEl('text',{class:'d',x:16,y:40},resume(n.id)));
 let y=40;
-if(n.g.length>1){const a=aliasDe(n.id)[0];y+=18;const autre=n.g.find(m=>m!==n.id);g.appendChild(svgEl('text',{class:'a c-'+a[2],x:16,y},(a[2]==='hypothèse'?'≟ ':'≈ ')+nomC(autre)+' ('+a[2]+')'))}
-for(const c of n.cj){y+=18;g.appendChild(svgEl('text',{class:'d',x:16,y},'× '+nomC(c)+(resume(c)?' ('+resume(c).split(' · ')[0]+')':'')))}
-g.addEventListener('click',()=>{montrer(n.id);centrer(n.id)});
-g.addEventListener('keydown',e=>{if(e.key==='Enter'){montrer(n.id);centrer(n.id)}});
+if(n.g.length>1){const a=aliasDe(n.id)[0];y+=18;const autre=n.g.find(m=>m!==n.id);g.appendChild(svgEl('text',{class:'a c-'+a[2],x:16,y},tr((a[2]==='hypothèse'?'≟ ':'≈ ')+nomC(autre)+' ('+a[2]+')',44)))}
+for(const c of n.cj){y+=18;g.appendChild(svgEl('text',{class:'d',x:16,y},tr('× '+nomC(c)+(resume(c)?' ('+resume(c).split(' · ')[0]+')':''),44)))}
+g.addEventListener('click',()=>cliqueNoeud(n.id));
+g.addEventListener('keydown',e=>{if(e.key==='Enter')cliqueNoeud(n.id)});
 cam.appendChild(g)}
+const nb=nodes.length-1;
+document.getElementById('arbre-titre').innerHTML=modeArbre==='desc'
+?`<b>Descendance de ${esc(nomC(rootId))}</b><span>${nb?nb+' descendant'+(nb>1?'s':'')+' connu'+(nb>1?'s':''):'Aucun descendant connu dans l\'arbre'}. Cliquez sur une personne pour afficher sa descendance.</span>`
+:`<b>Arbre complet depuis ${esc(nomC(rootId))}</b><span>${nodes.length} personnes. Glissez pour vous déplacer, molette pour zoomer.</span>`}
+function cliqueNoeud(id){if(modeArbre==='desc'){activer(id);construireArbre(id);requestAnimationFrame(cadrerArbre)}else{montrer(id);centrer(id)}}
 let T={x:0,y:0,k:.8},anim=null;
 function appliquer(){cam.setAttribute('transform',`translate(${T.x},${T.y}) scale(${T.k})`)}
 function viser(cx,cy,k){const W=svgA.clientWidth,H=svgA.clientHeight;const but={k,x:W/2-cx*k,y:H/2-cy*k};
@@ -1014,9 +1042,10 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches){T=but;appliquer();ret
 cancelAnimationFrame(anim);const d0={...T};const t0=performance.now();
 const pas=t=>{const u=Math.min(1,(t-t0)/450),e=1-(1-u)**3;T={x:d0.x+(but.x-d0.x)*e,y:d0.y+(but.y-d0.y)*e,k:d0.k+(but.k-d0.k)*e};appliquer();if(u<1)anim=requestAnimationFrame(pas)};anim=requestAnimationFrame(pas)}
 function centrer(id,force){const n=pos[id];if(!n)return;if(!document.getElementById('v-arbre').hidden||force)viser(n.x+LW/2,n.y+n.h/2,Math.max(T.k,.9))}
+function cadrerArbre(){if(modeArbre==='desc'){toutVoir();return}const W=svgA.clientWidth,H=svgA.clientHeight;const n=pos[selection]||racine;const k=.75;T={k,x:W/2-(n.x+LW/2)*k,y:n===racine?80:H*0.72-(n.y+n.h/2)*k};appliquer()}
 function toutVoir(){const W=svgA.clientWidth,H=svgA.clientHeight;const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y+n.h);
-const w=Math.max(...xs)+LW-Math.min(...xs),h=Math.max(...ys);const k=Math.min(1.1,(W-40)/w,(H-60)/(h+20));
-viser(Math.min(...xs)+w/2,h/2,k)}
+const w=Math.max(...xs)+LW-Math.min(...xs),h=Math.max(...ys);const k=Math.min(.95,(W-40)/w,(H-130)/(h+20));
+viser(Math.min(...xs)+w/2,h/2-25/k,k)}
 let drag=null;const pts=new Map();
 svgA.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y,moved:false};svgA.setPointerCapture?.(e.pointerId)});
 svgA.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -1097,10 +1126,12 @@ function activer(id){montrer(id);centrer(id);dessinerAsc();if(!document.getEleme
 
 /* ---------- onglets ---------- */
 const VUES=['asc','fan','arbre'];
-function onglet(v){for(const k of VUES){document.getElementById('v-'+k).hidden=k!==v;document.getElementById('o-'+k).setAttribute('aria-selected',k===v)}
+function onglet(v){const vue=v==='complet'?'arbre':v;for(const k of VUES)document.getElementById('v-'+k).hidden=k!==vue;for(const k of ['asc','fan','arbre','complet'])document.getElementById('o-'+k).setAttribute('aria-selected',k===v);
+if(vue==='arbre'){modeArbre=v==='complet'?'complet':'desc';construireArbre(modeArbre==='complet'?D.racineArbre:(selection||D.racineEventail));requestAnimationFrame(cadrerArbre)}
 if(v==='fan')dessinerFan();if(v==='asc')dessinerAsc()}
 document.getElementById('o-asc').onclick=()=>onglet('asc');
-document.getElementById('o-arbre').onclick=()=>{onglet('arbre');if(selection)centrer(selection,true)};
+document.getElementById('o-arbre').onclick=()=>onglet('arbre');
+document.getElementById('o-complet').onclick=()=>onglet('complet');
 document.getElementById('o-fan').onclick=()=>onglet('fan');
 
 /* ---------- chronologie (façon Gramps) ---------- */
@@ -1115,7 +1146,7 @@ if(a.slice(4)!=='0000'&&b.slice(4)!=='0000'&&b.slice(4)<a.slice(4))y--;if(y<0)re
 const LIBR={soi:'',parent:'parent',fratrie:'frère ou sœur',conjoint:'conjoint',enfant:'enfant',gp:'grand-parent',pe:'petit-enfant'};
 function relLib(id,r){const sx=P[id]?.sexe;const t={parent:sx==='F'?'mère':'père',fratrie:sx==='F'?'sœur':'frère',conjoint:sx==='F'?'épouse':'époux',enfant:sx==='F'?'fille':'fils',gp:sx==='F'?'grand-mère':'grand-père',pe:sx==='F'?'petite-fille':'petit-fils'};return t[r]||''}
 function dessinerChrono(){const id=selection;if(!id||!P[id])return;const p=P[id];
-const on=r=>r==='soi'||document.querySelector(`#tl-filtres input[data-r="${r}"]`)?.checked;
+const on=r=>r==='soi'||document.querySelector(`#tl-filtres input[data-r="${r}"]`)?.checked;const tous=document.querySelector('input[name=tl-portee]:checked')?.value==='tous';
 const nais=naissanceDe(id),dec=decesDe(id);
 document.getElementById('tl-tete').innerHTML=`<span class="av ${p.sexe==='F'?'f':''}">${esc((p.prenoms[0]||'')+(p.nom[0]||''))}</span><span><b>${esc(nomC(id))}</b><small>${esc(id)} · ${esc(resume(id)||'')}</small></span>`;
 const pers=new Map();const ajout=(x,r)=>{if(x&&P[x]&&!pers.has(x))pers.set(x,r)};
@@ -1125,23 +1156,57 @@ if(par.pere||par.mere){const fr=new Set();[par.pere,par.mere].filter(Boolean).fo
 [par.pere,par.mere].filter(Boolean).forEach(x=>{const g=parents(x);[g.pere,g.mere].forEach(y=>ajout(y,'gp'))});
 enfants(id).forEach(x=>enfants(x).forEach(y=>ajout(y,'pe')));
 const lignes=[];const vus=new Set();
-for(const [pid,r] of pers){if(!on(r))continue;for(const e of P[pid].ev){if(!e.date)continue;
+if(tous){pers.clear();for(const k of Object.keys(P))pers.set(k,membres(id).includes(k)?'soi':'tous')}
+for(const [pid,r] of pers){if(r!=='tous'&&!on(r))continue;for(const e of P[pid].ev){if(!e.date)continue;
 if(r!=='soi'&&!['naissance','baptême','décès','sépulture','mariage'].includes(e.type))continue;
 const cle=e.type+e.date+[pid,e.avec].sort().join();if(vus.has(cle))continue;vus.add(cle);
 lignes.push({k:triDate(e.date),an:anDe(e.date),e,pid,r})}}
 const ans=lignes.map(l=>l.an).filter(Boolean);const a0=anDe(nais)??(ans.length?Math.min(...ans):null);const a1=dec?anDe(dec):(p.vivant?new Date().getFullYear():(ans.length?Math.max(...ans):null));
-if(on('hist')&&a0)for(const [y,t] of HIST){if(y>=a0&&y<=(a1??a0))lignes.push({k:y+'0000',an:y,hist:t})}
+if(on('hist')&&a0){const b0=tous?Math.min(...ans):a0,b1=tous?Math.max(...ans):(a1??a0);for(const [y,t] of HIST){if(y>=b0&&y<=b1)lignes.push({k:y+'0000',an:y,hist:t})}}
 {const best=new Map();const autres=[];const RF={'prouvé':0,'déduit':1,'hypothèse':2};
 for(const l of lignes){if(l.hist||l.e.type==='mariage'){autres.push(l);continue}const c=l.pid+'|'+l.e.type+'|'+l.an;const o=best.get(c);
 const sc=x=>(RF[x.e.fiab]??3)*10-(x.e.date||'').length;if(!o||sc(l)<sc(o))best.set(c,l)}
 lignes.length=0;lignes.push(...autres,...best.values())}
 lignes.sort((a,b)=>a.k.localeCompare(b.k));
 document.getElementById('tl').innerHTML=lignes.map(l=>{if(l.hist)return`<li class="hist"><span class="an">${l.an}</span><span class="pt"></span><span class="tx">${esc(l.hist)}</span><span class="ag">${esc(ageA(nais,l.an+''))}</span></li>`;
-const e=l.e;const qui=`<button data-go="${esc(l.pid)}">${esc(nomC(l.pid))}</button>`;const rl=l.r==='soi'?'':` <span class="rl">(${relLib(l.pid,l.r)})</span>`;
+const e=l.e;const qui=`<button data-go="${esc(l.pid)}">${esc(nomC(l.pid))}</button>`;const rl=l.r==='soi'||l.r==='tous'?'':` <span class="rl">(${relLib(l.pid,l.r)})</span>`;
 const avec=e.avec&&P[e.avec]?` avec <button data-go="${esc(e.avec)}">${esc(nomC(e.avec))}</button>`:'';
 const typ=e.type.charAt(0).toUpperCase()+e.type.slice(1);
-return`<li class="${l.r==='soi'?'soi':''}"><span class="an">${esc(String(l.an||''))}</span><span class="pt" style="background:${ICO[e.type]||'#8A8F99'}"></span><span class="tx">${esc(typ)} de ${qui}${rl}${avec}<small>${esc(e.date)}${e.lieu?' · '+esc(e.lieu):''} · <span class="f-${esc(e.fiab)}">${esc(e.fiab)}</span></small></span><span class="ag">${esc(ageA(nais,e.date))}</span></li>`}).join('')||'<li><span></span><span></span><span class="tx" style="color:var(--soft)">Aucun événement daté pour cette personne et ses proches.</span></li>'}
-document.getElementById('tl-filtres').addEventListener('change',dessinerChrono);
+return`<li class="${l.r==='soi'?'soi':''}"><span class="an">${esc(String(l.an||''))}</span><span class="pt" style="background:${ICO[e.type]||'#8A8F99'}"></span><span class="tx">${esc(typ)} de ${qui}${rl}${avec}<small>${esc(e.date)}${e.lieu?' · '+esc(e.lieu):''} · <span class="f-${esc(e.fiab)}">${esc(e.fiab)}</span></small></span><span class="ag">${esc(ageA(nais,e.date))}</span></li>`}).join('')||'<li><span></span><span></span><span class="tx" style="color:var(--soft)">Aucun événement daté pour cette personne et ses proches.</span></li>';dernieres=lignes;dessinerFrise()}
+let dernieres=[],PXAN=0;
+const boite=document.getElementById('htl-boite'),frise=document.getElementById('htl');
+const anF=d=>{const m=String(d||'').match(/(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);return m?+m[1]+((+m[2]||1)-1)/12+((+m[3]||1)-1)/365:null};
+function dessinerFrise(fit){const L=dernieres.map(l=>({...l,x0:l.hist?l.an+0.5:anF(l.e.date)})).filter(l=>l.x0);
+if(!L.length){frise.innerHTML='<p style="padding:20px;color:var(--soft)">Aucun événement daté.</p>';frise.style.height='80px';frise.style.width='100%';return}
+const y0=Math.floor(Math.min(...L.map(l=>l.x0))/2)*2-2,y1=Math.ceil(Math.max(...L.map(l=>l.x0))/2)*2+2;
+const W0=boite.clientWidth-2;const tous=document.querySelector('input[name=tl-portee]:checked')?.value==='tous';if(!PXAN||fit)PXAN=Math.max(tous&&!fit?16:4,Math.min(80,(W0-40)/(y1-y0)));
+const W=Math.max(W0,(y1-y0)*PXAN+40);const X=a=>20+(a-y0)*PXAN;
+/* placement des étiquettes : niveaux alternés au-dessus / au-dessous, sans chevauchement */
+const NIV=6,HN=40;const fin={};const places=[];
+for(const l of L.sort((a,b)=>a.x0-b.x0)){const typ=l.hist?'':l.e.type.charAt(0).toUpperCase()+l.e.type.slice(1);
+const t1=l.hist?l.hist:`${typ} – ${nomC(l.pid)}`;const t2=l.hist?String(l.an):(l.e.date||'');const w=Math.min(380,Math.max(t1.length,t2.length)*6.6+14);
+const x=X(l.x0);let niv=null;for(let k=1;k<=NIV&&niv===null;k++)for(const sgn of [-1,1]){const c=sgn*k;if((fin[c]??-1e9)<x-4){niv=c;break}}
+if(niv===null){places.push({l,x,niv:0,t1,t2,cache:true});continue}fin[niv]=x+w;places.push({l,x,niv,t1,t2})}
+const maxN=Math.max(1,...places.map(p=>Math.abs(p.niv)));const nCache=places.filter(p=>p.cache).length;const AX=maxN*HN+30;const H=AX*2;
+/* densité */
+const pts=[];for(let a=y0;a<=y1;a+=0.25){let d=0;for(const l of L)if(!l.hist)d+=Math.exp(-((a-l.x0)**2)/(2*1.2**2));pts.push([X(a),d])}
+const dm=Math.max(1e-6,...pts.map(p=>p[1]));const dens='M'+pts.map(([x,d])=>`${x.toFixed(1)},${(AX-d/dm*38).toFixed(1)}`).join('L')+`L${X(y1)},${AX}L${X(y0)},${AX}Z`;
+let ticks='';const pas=PXAN>=40?1:PXAN>=18?2:PXAN>=8?5:PXAN>=4?10:20;for(let a=Math.ceil(y0/pas)*pas;a<=y1;a+=pas)ticks+=`<line x1="${X(a)}" x2="${X(a)}" y1="${AX}" y2="${AX+6}" stroke="currentColor"/><text x="${X(a)}" y="${AX+22}" text-anchor="middle" font-size="13" fill="currentColor">${a}</text>`;
+let svg=`<svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;color:var(--soft)" aria-hidden="true"><path d="${dens}" fill="color-mix(in srgb,var(--soft) 18%,transparent)"/><line x1="${X(y0)}" x2="${X(y1)}" y1="${AX}" y2="${AX}" stroke="currentColor" stroke-width="1.5"/>${ticks}`;
+let labs='';for(const p of places){if(p.cache){const col=p.l.hist?'var(--line)':(ICO[p.l.e.type]||'#8A8F99');svg+=`<circle cx="${p.x}" cy="${AX}" r="4" fill="${col}" stroke="var(--card)" stroke-width="1.5"><title>${esc(p.t1+' · '+p.t2)}</title></circle>`;continue}const up=p.niv<0;const yl=up?AX-Math.abs(p.niv)*HN-8:AX+28+(Math.abs(p.niv)-1)*HN+10;
+const col=p.l.hist?'var(--line)':(ICO[p.l.e.type]||'#8A8F99');svg+=`<line x1="${p.x}" x2="${p.x}" y1="${up?yl+34:AX}" y2="${up?AX:yl}" stroke="color-mix(in srgb,currentColor 45%,transparent)"/><circle cx="${p.x}" cy="${AX}" r="${p.l.hist?4:6}" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
+const cls=p.l.hist?'hist':(p.l.r==='soi'?'soi':'');
+const corps=p.l.hist?esc(p.t1):`<button data-go="${esc(p.l.pid)}">${esc(p.t1)}</button>`;
+labs+=`<div class="lab ${cls}" style="left:${p.x}px;top:${yl}px">${corps}<small>${esc(p.t2)}</small></div>`}
+frise.style.width=W+'px';frise.style.height=H+'px';frise.innerHTML=svg+'</svg>'+labs;
+document.getElementById('htl-info').textContent=`${y0+2} – ${y1-2} · ${L.filter(l=>!l.hist).length} événements`+(nCache?` · ${nCache} sans étiquette faute de place : zoomez (+) pour les voir`:'');
+if(fit)boite.scrollLeft=0}
+document.getElementById('htl-plus').onclick=()=>{const c=(boite.scrollLeft+boite.clientWidth/2)/PXAN;PXAN=Math.min(120,PXAN*1.6);dessinerFrise();boite.scrollLeft=c*PXAN-boite.clientWidth/2};
+document.getElementById('htl-moins').onclick=()=>{const c=(boite.scrollLeft+boite.clientWidth/2)/PXAN;PXAN=Math.max(2,PXAN/1.6);dessinerFrise();boite.scrollLeft=c*PXAN-boite.clientWidth/2};
+document.getElementById('htl-ajuster').onclick=()=>dessinerFrise(true);
+frise.addEventListener('click',clicFiche);
+{let g=null;boite.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;g={x:e.clientX,s:boite.scrollLeft}});window.addEventListener('pointermove',e=>{if(g)boite.scrollLeft=g.s-(e.clientX-g.x)});window.addEventListener('pointerup',()=>g=null)}
+document.getElementById('tl-filtres').addEventListener('change',()=>{PXAN=0;dessinerChrono()});
 document.getElementById('tl').addEventListener('click',clicFiche);
 
 /* ---------- carte ---------- */
@@ -1181,7 +1246,7 @@ let vueCourante='';
 function aller(v){if(!NOMS.includes(v))v='graphiques';if(v===vueCourante)return;vueCourante=v;
 SECTIONS.forEach(x=>x.hidden=x.dataset.vue!==v);
 document.querySelectorAll('.cote a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-if(a11y)a11y.textContent='';if(v==='graphiques'){dessinerAsc();requestAnimationFrame(()=>{if(!document.getElementById('v-arbre').hidden&&selection)centrer(selection,true)})}if(v==='relations')dessinerAsc();if(v==='carte')requestAnimationFrame(dessinerCarte);if(v==='chronologie')dessinerChrono();window.scrollTo(0,0)}
+if(a11y)a11y.textContent='';if(v==='graphiques'){dessinerAsc();requestAnimationFrame(()=>{if(!document.getElementById('v-arbre').hidden&&selection)centrer(selection,true)})}if(v==='relations')dessinerAsc();if(v==='carte')requestAnimationFrame(dessinerCarte);if(v==='chronologie'){PXAN=0;dessinerChrono()}window.scrollTo(0,0)}
 const a11y=null;
 document.querySelectorAll('.cote a').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();const v=a.getAttribute('href').slice(1);history.replaceState(null,'','#'+v);aller(v)}));
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(NOMS.includes(v))aller(v)});
@@ -1189,7 +1254,7 @@ document.getElementById('cherche').addEventListener('input',e=>{aller('personnes
 document.querySelector('.barre .titre').addEventListener('click',ev=>{ev.preventDefault();history.replaceState(null,'','#graphiques');aller('graphiques')});
 montrer(D.racineEventail);
 aller(NOMS.includes(location.hash.slice(1))?location.hash.slice(1):'graphiques');dessinerAsc();
-requestAnimationFrame(()=>{const n=pos['P0001']||racine;const H=svgA.clientHeight;const hT=Math.max(...nodes.map(m=>m.y+m.h));const k=Math.min(.85,(H-70)/hT);T={k,x:svgA.clientWidth/2-(n.x+LW/2)*k,y:20};appliquer()});
+modeArbre='desc';construireArbre(selection||D.racineEventail);
 
 document.addEventListener('click',ev=>{const a=ev.target.closest('a.voirdoc');if(!a)return;const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;ev.preventDefault();aller('sources');const d=t.closest('details');if(d)d.open=true;t.scrollIntoView({behavior:'smooth',block:'start'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1800)});
 {const tb=document.querySelector('#t-ind tbody');if(tb){const tr=[...tb.querySelectorAll('tr')];const nomDe=r=>(r.querySelector('td[data-l=Nom] b')?.textContent||'').trim();
