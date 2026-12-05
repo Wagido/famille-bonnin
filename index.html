@@ -1396,10 +1396,10 @@ function toutVoir(){const W=svgA.clientWidth,H=svgA.clientHeight;const xs=nodes.
 const w=Math.max(...xs)+LW-Math.min(...xs),h=Math.max(...ys);const k=Math.min(.95,(W-40)/w,(H-130)/(h+20));
 viser(Math.min(...xs)+w/2,h/2-25/k,k)}
 let drag=null;const pts=new Map();
-svgA.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y,moved:false};svgA.setPointerCapture?.(e.pointerId)});
+svgA.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1)drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y,moved:false}});
 svgA.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const pa=[...pts.entries()].map(([k,v])=>k===e.pointerId?prev:v);const d0=Math.hypot(pa[0].x-pa[1].x,pa[0].y-pa[1].y);if(d0>0)zoomer(d/d0,(a.x+b.x)/2,(a.y+b.y)/2);return}
-if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;T.x=drag.tx+dx;T.y=drag.ty+dy;appliquer()}});
+if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;try{svgA.setPointerCapture(e.pointerId)}catch(_){}}T.x=drag.tx+dx;T.y=drag.ty+dy;appliquer()}});
 const fin=e=>{pts.delete(e.pointerId);if(!pts.size)drag=null};
 svgA.addEventListener('pointerup',fin);svgA.addEventListener('pointercancel',fin);
 svgA.addEventListener('click',e=>{if(drag&&drag.moved)e.stopPropagation()},true);
