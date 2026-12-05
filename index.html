@@ -89,6 +89,8 @@ footer{color:var(--soft);font-size:14px}
 .outils button{width:44px;height:44px;font-size:22px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);cursor:pointer}
 .arbre-titre{position:absolute;top:10px;left:12px;right:70px;z-index:2;background:color-mix(in srgb,var(--card) 92%,transparent);padding:6px 10px;border-radius:6px;font-size:13px;color:var(--soft);display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .arbre-titre b{font-size:15px;color:var(--ink)}
+.arbre-titre .aller{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.arbre-titre .aller button{font:600 12.5px Inter,sans-serif;border:0;border-radius:999px;padding:6px 12px;color:#fff;cursor:pointer;min-height:32px}
 .aide{position:absolute;left:12px;right:12px;bottom:6px;margin:0;font-size:13px;color:var(--soft)}
 .noeud{cursor:pointer}
 .noeud rect.fond{fill:var(--card);stroke:var(--line);stroke-width:1.2}
@@ -1335,12 +1337,23 @@ n.y=prof*GY;n.h=56+18*n.cj.length+(g.length>1?18:0);g.forEach(m=>pos[m]=n);retur
 function svgEl(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
 function lienFiab(c){const p=P[c.id];return p.fiabFil||p.fiab}
 const tr=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
-function construireArbre(rootId){cam.innerHTML='';nodes.length=0;for(const k in pos)delete pos[k];feuille=0;vus=new Set();racineArbre=rootId;
-racine=construire(rootId,0,null);
+const FAMG={P0054:['BONNIN','#2F5DA8'],P0055:['SURGET','#8E5BB5'],P0063:['JACQUE','#2E8B6A'],P0064:['SIMON','#B5651D']};
+let genMax=0;
+function construireAsc(id,gen,enfant){const dup=vus.has(id);const n={id,g:membres(id),prof:gen,parent:enfant,cj:[],enf:[],dup,fam:FAMG[id]||(enfant&&enfant.fam)};nodes.push(n);
+if(!dup){n.g.forEach(m=>vus.add(m));const pa=parents(id);n.enf=[pa.pere,pa.mere].filter(x=>x&&P[x]).map(x=>construireAsc(x,gen+1,n))}
+if(!n.enf.length){n.x=feuille*(LW+GX);feuille++}else n.x=(n.enf[0].x+n.enf[n.enf.length-1].x)/2;
+genMax=Math.max(genMax,gen);n.h=dup?44:56;if(!dup||!pos[id])n.g.forEach(m=>{if(!pos[m])pos[m]=n});return n}
+function construireArbre(rootId){cam.innerHTML='';nodes.length=0;for(const k in pos)delete pos[k];feuille=0;vus=new Set();racineArbre=rootId;genMax=0;
+if(modeArbre==='complet'){racine=construireAsc(rootId,0,null);for(const n of nodes)n.y=(genMax-n.prof)*GY;
+for(const n of nodes)for(const a of n.enf){const y1=a.y+a.h,y2=n.y,ym=y2-28;
+cam.appendChild(svgEl('path',{d:`M${a.x+LW/2},${y1}V${ym}H${n.x+LW/2}V${y2}`,class:'arete s-'+lienFiab(n)}))}}
+else{racine=construire(rootId,0,null);
 for(const n of nodes)for(const c of n.enf){const y1=n.y+n.h,y2=c.y,ym=(y1+y2)/2+10;
-cam.appendChild(svgEl('path',{d:`M${n.x+LW/2},${y1}V${ym}H${c.x+LW/2}V${y2}`,class:'arete s-'+lienFiab(c)}))}
+cam.appendChild(svgEl('path',{d:`M${n.x+LW/2},${y1}V${ym}H${c.x+LW/2}V${y2}`,class:'arete s-'+lienFiab(c)}))}}
 for(const n of nodes){const p=P[n.id];const g=svgEl('g',{class:'noeud'+(membres(selection||'').includes(n.id)?' sel':''),transform:`translate(${n.x},${n.y})`,'data-id':n.id,tabindex:0});
 g.appendChild(svgEl('rect',{class:'fond',width:LW,height:n.h,rx:7}));
+if(modeArbre==='complet'&&n.fam){g.appendChild(svgEl('rect',{x:6,y:0,width:LW-6,height:5,fill:n.fam[1]}))}
+if(n.dup){g.appendChild(svgEl('text',{class:'n',x:16,y:20},tr(`${p.prenoms} ${p.nom}`,28)));g.appendChild(svgEl('text',{class:'d',x:16,y:36},'déjà dans l\'arbre : cliquez pour y aller'));g.addEventListener('click',()=>{montrer(n.id);centrer(n.id)});cam.appendChild(g);continue}
 g.appendChild(svgEl('rect',{width:6,height:n.h,rx:3,class:'c-'+lienFiab(n)}));
 g.appendChild(svgEl('text',{class:'n',x:16,y:22},tr(`${p.prenoms} ${p.nom}`,34)));
 g.appendChild(svgEl('text',{class:'d',x:16,y:40},resume(n.id)));
@@ -1350,10 +1363,11 @@ for(const c of n.cj){y+=18;g.appendChild(svgEl('text',{class:'d',x:16,y},tr('× 
 g.addEventListener('click',()=>cliqueNoeud(n.id));
 g.addEventListener('keydown',e=>{if(e.key==='Enter')cliqueNoeud(n.id)});
 cam.appendChild(g)}
-const nb=nodes.length-1;
+const nb=nodes.length-1;const nbAsc=new Set(nodes.map(n=>n.id)).size-1;
 document.getElementById('arbre-titre').innerHTML=modeArbre==='desc'
 ?`<b>Descendance de ${esc(nomC(rootId))}</b><span>${nb?nb+' descendant'+(nb>1?'s':'')+' connu'+(nb>1?'s':''):'Aucun descendant connu dans l\'arbre'}. Cliquez sur une personne pour afficher sa descendance.</span>`
-:`<b>Arbre complet depuis ${esc(nomC(rootId))}</b><span>${nodes.length} personnes. Glissez pour vous déplacer, molette pour zoomer.</span>`}
+:`<b>Arbre complet : tous les ancêtres connus de ${esc(nomC(rootId))}</b><span>${nbAsc} ancêtres, ${genMax+1} générations, familles BONNIN, SURGET, JACQUE et alliées. Glissez pour vous déplacer, molette pour zoomer.</span><span class="aller">Aller à : ${[['P0057','Bertrand','#5A6275'],['P0054','BONNIN','#2F5DA8'],['P0055','SURGET','#8E5BB5'],['P0063','JACQUE','#2E8B6A'],['P0064','SIMON','#B5651D']].filter(x=>pos[x[0]]).map(x=>`<button data-aller="${x[0]}" style="background:${x[2]}">${x[1]}</button>`).join('')}</span>`}
+document.getElementById('arbre-titre').addEventListener('click',e=>{const b=e.target.closest('[data-aller]');if(b){montrer(b.dataset.aller);const n=pos[b.dataset.aller];if(n)viser(n.x+LW/2,n.y-GY*1.5,.5)}});
 function cliqueNoeud(id){if(modeArbre==='desc'){activer(id);construireArbre(id);requestAnimationFrame(cadrerArbre)}else{montrer(id);centrer(id)}}
 let T={x:0,y:0,k:.8},anim=null;
 function appliquer(){cam.setAttribute('transform',`translate(${T.x},${T.y}) scale(${T.k})`)}
@@ -1362,7 +1376,7 @@ if(matchMedia('(prefers-reduced-motion: reduce)').matches){T=but;appliquer();ret
 cancelAnimationFrame(anim);const d0={...T};const t0=performance.now();
 const pas=t=>{const u=Math.min(1,(t-t0)/450),e=1-(1-u)**3;T={x:d0.x+(but.x-d0.x)*e,y:d0.y+(but.y-d0.y)*e,k:d0.k+(but.k-d0.k)*e};appliquer();if(u<1)anim=requestAnimationFrame(pas)};anim=requestAnimationFrame(pas)}
 function centrer(id,force){const n=pos[id];if(!n)return;if(!document.getElementById('v-arbre').hidden||force)viser(n.x+LW/2,n.y+n.h/2,Math.max(T.k,.9))}
-function cadrerArbre(){if(modeArbre==='desc'){toutVoir();return}const W=svgA.clientWidth,H=svgA.clientHeight;const n=pos[selection]||racine;const k=.75;T={k,x:W/2-(n.x+LW/2)*k,y:n===racine?80:H*0.72-(n.y+n.h/2)*k};appliquer()}
+function cadrerArbre(){if(modeArbre==='desc'){toutVoir();return}const W=svgA.clientWidth,H=svgA.clientHeight;const n=pos[selection]||racine;const k=.5;T={k,x:W/2-(n.x+LW/2)*k,y:H*0.78-(n.y+n.h/2)*k};appliquer()}
 function toutVoir(){const W=svgA.clientWidth,H=svgA.clientHeight;const xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y+n.h);
 const w=Math.max(...xs)+LW-Math.min(...xs),h=Math.max(...ys);const k=Math.min(.95,(W-40)/w,(H-130)/(h+20));
 viser(Math.min(...xs)+w/2,h/2-25/k,k)}
@@ -1382,8 +1396,9 @@ document.getElementById('z-tout').onclick=toutVoir;
 document.addEventListener('keydown',e=>{if(document.getElementById('v-arbre').hidden||!selection)return;
 if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;
 const n=pos[selection];if(!n)return;let c=null;
-if(e.key==='ArrowUp')c=n.parent;
-if(e.key==='ArrowDown')c=n.enf[0];
+const asc=modeArbre==='complet';
+if(e.key==='ArrowUp')c=asc?n.enf[0]:n.parent;
+if(e.key==='ArrowDown')c=asc?n.parent:n.enf[0];
 if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const fr=n.parent?n.parent.enf:[n];const i=fr.indexOf(n)+(e.key==='ArrowRight'?1:-1);c=fr[i]}
 if(c){e.preventDefault();montrer(c.id);centrer(c.id)}});
 
@@ -1447,7 +1462,7 @@ function activer(id){montrer(id);centrer(id);dessinerAsc();if(!document.getEleme
 /* ---------- onglets ---------- */
 const VUES=['asc','fan','arbre'];
 function onglet(v){const vue=v==='complet'?'arbre':v;for(const k of VUES)document.getElementById('v-'+k).hidden=k!==vue;for(const k of ['asc','fan','arbre','complet'])document.getElementById('o-'+k).setAttribute('aria-selected',k===v);
-if(vue==='arbre'){modeArbre=v==='complet'?'complet':'desc';construireArbre(modeArbre==='complet'?D.racineArbre:(selection||D.racineEventail));requestAnimationFrame(cadrerArbre)}
+if(vue==='arbre'){modeArbre=v==='complet'?'complet':'desc';construireArbre(modeArbre==='complet'?D.racineEventail:(selection||D.racineEventail));requestAnimationFrame(cadrerArbre)}
 if(v==='fan')dessinerFan();if(v==='asc')dessinerAsc()}
 document.getElementById('o-asc').onclick=()=>onglet('asc');
 document.getElementById('o-arbre').onclick=()=>onglet('arbre');
